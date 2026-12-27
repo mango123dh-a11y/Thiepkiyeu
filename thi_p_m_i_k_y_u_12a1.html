@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thiệp Mời Kỉ Yếu 12A1</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts hỗ trợ tiếng Việt đẹp -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Thiết lập font mặc định và nền kem cam họa tiết chấm bi dịu nhẹ */
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background-color: #fff7ed;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(251, 146, 60, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.14) 0%, transparent 45%),
+        radial-gradient(#fdba74 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-script {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    /* Sân khấu 3D cho phong bì */
+    .scene {
+      perspective: 1200px;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 340px;
+      max-width: 92vw;
+      height: 230px;
+      cursor: pointer;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Khi mở thư, hơi hạ phong bì xuống để lá thư trượt lên không bị cắt mất đỉnh */
+    .envelope-wrapper.open {
+      transform: translateY(105px);
+      cursor: default;
+    }
+
+    /* Thân sau phong bì */
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #ea580c, #c2410c);
+      border-radius: 16px;
+      box-shadow: 0 22px 45px -10px rgba(234, 88, 12, 0.35), 0 10px 20px -8px rgba(0, 0, 0, 0.12);
+      z-index: 1;
+    }
+
+    /* Lá thư bên trong */
+    .letter {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      height: 206px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      border: 1px solid #fed7aa;
+      z-index: 2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.28s,
+        height 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s,
+        box-shadow 0.6s ease 0.28s,
+        z-index 0s linear 0.32s;
+    }
+
+    /* Khi mở thư: lá thư trượt lên cao, giãn theo tỉ lệ ảnh dọc (~3:4) để không bị cắt mất chữ/sticker */
+    .envelope-wrapper.open .letter {
+      transform: translateY(-215px);
+      height: 390px;
+      z-index: 5;
+      cursor: zoom-in;
+      box-shadow: 0 24px 50px -12px rgba(194, 65, 12, 0.3), 0 0 0 1px rgba(251, 146, 60, 0.28);
+    }
+
+    /* Ảnh thiệp mời giữ đúng tỉ lệ, hiển thị trọn vẹn */
+    .letter-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .envelope-wrapper.open .letter:hover .letter-img {
+      transform: scale(1.015);
+    }
+
+    /* Huy hiệu nhỏ gợi ý phóng to trên góc ảnh khi thư đã mở */
+    .zoom-badge {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(234, 88, 12, 0.9);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease 0.75s;
+    }
+
+    .envelope-wrapper.open .zoom-badge {
+      opacity: 1;
+    }
+
+    /* Khi mở thư: lá thư trượt lên cao, giãn nhẹ để hiện trọn nội dung */
+    .envelope-wrapper.open .letter {
+      transform: translateY(-195px);
+      height: 360px;
+      z-index: 5;
+      box-shadow: 0 24px 50px -12px rgba(194, 65, 12, 0.28), 0 0 0 1px rgba(251, 146, 60, 0.25);
+    }
+
+    /* Nội dung chi tiết trong thư mờ đi khi đang gấp và hiện dần khi mở */
+    .letter-content {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.45s ease 0.65s, transform 0.45s ease 0.65s;
+    }
+
+    .envelope-wrapper.open .letter-content {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Hai cánh bên & đáy phong bì (pocket) */
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: 16px;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .pocket-left {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #fb923c 0%, #f97316 100%);
+      clip-path: polygon(0 0, 52% 52%, 0 100%);
+    }
+
+    .pocket-right {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(225deg, #fb923c 0%, #f97316 100%);
+      clip-path: polygon(100% 0, 48% 52%, 100% 100%);
+    }
+
+    .pocket-bottom {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, #ea580c 0%, #f97316 70%, #fb923c 100%);
+      clip-path: polygon(0 100%, 50% 46%, 100% 100%);
+      filter: drop-shadow(0 -2px 6px rgba(154, 52, 18, 0.16));
+    }
+
+    /* Nắp phong bì (flap) */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 128px;
+      background: linear-gradient(180deg, #ea580c 0%, #f97316 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-top-left-radius: 16px;
+      border-top-right-radius: 16px;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), z-index 0s linear 0.25s;
+      z-index: 4;
+      filter: drop-shadow(0 6px 8px rgba(154, 52, 18, 0.2));
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    /* Con dấu sáp / Sticker tròn 12A1 */
+    .wax-seal {
+      position: absolute;
+      top: 102px;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #fef08a 0%, #fb923c 45%, #c2410c 100%);
+      border: 3px solid #fff7ed;
+      box-shadow: 0 8px 18px rgba(154, 52, 18, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      z-index: 6;
+      transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .envelope-wrapper.open .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+    }
+
+    /* Hiệu ứng nhấp nháy nhẹ cho dòng chữ gợi ý */
+    @keyframes gentlePulse {
+      0%, 100% { opacity: 1; transform: translateY(0); }
+      50% { opacity: 0.55; transform: translateY(3px); }
+    }
+
+    .hint-pulse {
+      animation: gentlePulse 2s ease-in-out infinite;
+    }
+
+    /* Canvas cho hiệu ứng pháo giấy confetti */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Responsive cho màn hình nhỏ */
+    @media (max-width: 380px) {
+      .envelope-wrapper {
+        width: 304px;
+        height: 215px;
+      }
+      .envelope-wrapper.open .letter {
+        transform: translateY(-200px);
+        height: 355px;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center px-4 py-8 text-stone-800 select-none">
+
+  <!-- Canvas vẽ pháo giấy confetti -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Tiêu đề nhỏ phía trên -->
+  <header class="text-center mb-8 sm:mb-10 transition-opacity duration-500" id="top-header">
+    <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold tracking-wider uppercase border border-orange-200 shadow-sm">
+      ✦ Thanh xuân rực rỡ ✦
+    </span>
+    <h1 class="font-script text-4xl sm:text-5xl text-orange-600 mt-2 drop-shadow-sm">
+      Kỉ Yếu Lớp 12A1
+    </h1>
+  </header>
+
+  <!-- Khu vực phong bì 3D -->
+  <main class="scene flex flex-col items-center justify-center w-full mt-16 mb-8">
+    <div id="envelope" class="envelope-wrapper" role="button" tabindex="0" aria-label="Chạm để mở thiệp mời kỉ yếu 12A1">
+      <!-- Mặt sau phong bì -->
+      <!-- Lá thư bên trong: Hiển thị trực tiếp ảnh thiệp mời watermarked_img_5640565311334723734.png -->
+      <!-- Lưu ý: Khi tải file HTML về máy, hãy đặt file ảnh watermarked_img_5640565311334723734.png CÙNG THƯ MỤC với file HTML này -->
+      <div class="letter" id="letter" title="Bấm để xem phóng to thiệp mời">
+        <img
+          src="watermarked_img_5640565311334723734.png"
+          alt="Thiệp mời kỉ yếu 12A1 - Quỳnh Thương thân mời"
+          class="letter-img"
+          id="card-image"
+          onerror="this.onerror=null; this.src='https://placehold.co/600x800/fff7ed/ea580c?text=Chon+anh+tu+may+hoac+dat+cung+thu+muc';"
+        />
+        <span class="zoom-badge">🔍 Phóng to</span>
+      </div>
+
+      <!-- Thân trước phong bì -->
+      <div class="envelope-pocket">
+        <div class="pocket-left"></div>
+        <div class="pocket-right"></div>
+        <div class="pocket-bottom"></div>
+      </div>
+
+      <!-- Nắp phong bì -->
+      <div class="envelope-flap"></div>
+
+      <!-- Con dấu sáp 12A1 -->
+      <div class="wax-seal">12A1</div>
+    </div>
+
+    <!-- Dòng gợi ý chạm để mở -->
+    <p id="hint-text" class="mt-8 text-sm font-medium text-orange-700 hint-pulse flex items-center gap-1.5">
+      Chạm để mở thư 💌
+    </p>
+
+    <!-- Hàng nút điều khiển gọn gàng xuất hiện khi thư đã mở -->
+    <div id="action-bar" class="mt-32 flex flex-wrap items-center justify-center gap-2.5 opacity-0 pointer-events-none translate-y-3 transition-all duration-500">
+      <button
+        type="button"
+        id="btn-close"
+        class="py-2.5 px-4 rounded-xl border border-orange-300 bg-white text-orange-600 text-xs sm:text-sm font-semibold hover:bg-orange-50 active:scale-95 transition shadow-sm"
+      >
+        Đóng thư
+      </button>
+      <button
+        type="button"
+        id="btn-zoom"
+        class="py-2.5 px-4 rounded-xl bg-orange-100 border border-orange-200 text-orange-700 text-xs sm:text-sm font-semibold hover:bg-orange-200 active:scale-95 transition shadow-sm"
+      >
+        🔍 Xem phóng to
+      </button>
+      <button
+        type="button"
+        id="btn-details"
+        class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-orange-200 hover:from-orange-600 hover:to-amber-600 active:scale-95 transition"
+      >
+        Xác nhận tham gia (RSVP)
+      </button>
+    </div>
+  </main>
+
+  <!-- Ghi chú nhỏ và nút chọn ảnh từ máy để xem thử ngay trên Preview -->
+  <footer class="mt-auto pt-4 text-center text-[11px] text-stone-500 max-w-md px-4 flex flex-col items-center gap-2">
+    <div class="flex items-center justify-center gap-2">
+      <input type="file" id="image-upload" accept="image/*" class="hidden" />
+      <label
+        for="image-upload"
+        class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-100/80 hover:bg-orange-200/80 text-orange-700 border border-orange-200 font-semibold text-[11px] transition shadow-xs"
+      >
+        📂 Chọn ảnh từ máy (xem thử)
+      </label>
+    </div>
+    <p>
+      Mẹo: Khi tải file HTML về máy, đặt file ảnh <code class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-700 font-semibold">watermarked_img_5640565311334723734.png</code> cùng thư mục với file HTML để hiển thị thiệp.
+    </p>
+  </footer>
+
+  <!-- Lightbox xem ảnh thiệp mời toàn màn hình -->
+  <div id="lightbox-overlay" class="fixed inset-0 bg-stone-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+    <button
+      type="button"
+      id="lightbox-close"
+      class="fixed top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg font-bold flex items-center justify-center backdrop-blur-md transition border border-white/25"
+      aria-label="Đóng xem phóng to"
+    >
+      ✕
+    </button>
+    <img
+      id="lightbox-image"
+      src="watermarked_img_5640565311334723734.png"
+      alt="Thiệp mời kỉ yếu 12A1 phóng to"
+      class="max-w-full max-h-[90vh] w-auto h-auto rounded-2xl shadow-2xl border border-orange-200/30 object-contain"
+      onerror="this.onerror=null; this.src='https://placehold.co/600x800/fff7ed/ea580c?text=Chon+anh+tu+may+hoac+dat+cung+thu+muc';"
+    />
+  </div>
+
+  <!-- Popup / Modal chi tiết & xác nhận tham gia -->
+  <div id="modal-overlay" class="fixed inset-0 bg-stone-900/45 backdrop-blur-xs z-40 hidden items-center justify-center p-4 transition-opacity">
+    <div id="modal-card" class="bg-white w-full max-w-sm rounded-2xl border border-orange-200 shadow-2xl p-5 sm:p-6 transform transition-all scale-95 opacity-0">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-orange-500">Kỉ yếu lớp 12A1 • Quỳnh Thương thân mời</span>
+          <h3 class="text-lg font-bold text-stone-800">Hẹn gặp mọi người nhé!</h3>
+        </div>
+        <button id="modal-close-x" type="button" class="w-8 h-8 rounded-full bg-orange-50 text-orange-600 hover:bg-orange-100 flex items-center justify-center font-bold transition" aria-label="Đóng">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-stone-600 mb-5">
+        <div class="p-3 rounded-xl bg-orange-50 border border-orange-100 flex gap-3">
+          <span class="text-xl">📍</span>
+          <div>
+            <p class="font-semibold text-stone-800 text-xs uppercase tracking-wide">Thời gian & Địa điểm</p>
+            <p class="text-xs mt-0.5 leading-relaxed">
+              <strong>09:00 - 11:30</strong> ngày <strong>17/01/2027</strong><br />
+              Trường Phổ thông Dân tộc Nội trú THPT Số 1 Thái Nguyên
+            </p>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-100 flex gap-3">
+          <span class="text-xl">📸</span>
+          <div>
+            <p class="font-semibold text-stone-800 text-xs uppercase tracking-wide">Đừng quên mang theo</p>
+            <p class="text-xs mt-0.5 leading-relaxed">Máy ảnh/điện thoại đầy pin và một nụ cười thật tươi để cùng Quỳnh Thương lưu lại kỷ niệm đẹp nhé!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khu vực thông báo sau khi bấm xác nhận -->
+      <div id="rsvp-message" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium text-center">
+        🎉 Tuyệt vời! Quỳnh Thương đã ghi nhận sự có mặt của bạn. Hẹn gặp ngày 17/01/2027 nhé!
+      </div>
+        <button id="modal-close-x" type="button" class="w-8 h-8 rounded-full bg-orange-50 text-orange-600 hover:bg-orange-100 flex items-center justify-center font-bold transition" aria-label="Đóng">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm text-stone-600 mb-5">
+        <div class="p-3 rounded-xl bg-orange-50 border border-orange-100 flex gap-3">
+          <span class="text-xl">👔</span>
+          <div>
+            <p class="font-semibold text-stone-800 text-xs uppercase tracking-wide">Dresscode gợi ý</p>
+            <p class="text-xs mt-0.5 leading-relaxed">Đồng phục học sinh, áo dài / vest tông trắng – kem – cam ấm để ảnh lớp đồng điệu nhất.</p>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-100 flex gap-3">
+          <span class="text-xl">📸</span>
+          <div>
+            <p class="font-semibold text-stone-800 text-xs uppercase tracking-wide">Đừng quên mang theo</p>
+            <p class="text-xs mt-0.5 leading-relaxed">Máy ảnh/điện thoại đầy pin, một ít đồ ăn vặt và đặc biệt là một nụ cười thật tươi nhé!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khu vực thông báo sau khi bấm xác nhận -->
+      <div id="rsvp-message" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium text-center">
+        🎉 Tuyệt vời! Đã ghi nhận sự có mặt của cậu. Hẹn gặp ngày 17/01/2027 nhé!
+      </div>
+
+      <div class="flex gap-2">
+        <button
+          type="button"
+          id="btn-modal-close"
+          class="flex-1 py-2.5 rounded-xl border border-stone-200 text-stone-600 text-xs font-semibold hover:bg-stone-50 transition"
+        >
+          Đóng lại
+        </button>
+        <button
+          type="button"
+          id="btn-confirm"
+          class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-semibold shadow-md shadow-orange-200 hover:from-orange-600 hover:to-amber-600 active:scale-95 transition"
+        >
+          Chắc chắn tham gia ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Lấy các phần tử DOM
+    const envelope = document.getElementById('envelope');
+    const letter = document.getElementById('letter');
+    const hintText = document.getElementById('hint-text');
+    const actionBar = document.getElementById('action-bar');
+    const btnClose = document.getElementById('btn-close');
+    const btnZoom = document.getElementById('btn-zoom');
+    const btnDetails = document.getElementById('btn-details');
+
+    const imageUpload = document.getElementById('image-upload');
+    const cardImage = document.getElementById('card-image');
+    const lightboxImage = document.getElementById('lightbox-image');
+
+    const lightboxOverlay = document.getElementById('lightbox-overlay');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalCard = document.getElementById('modal-card');
+    const modalCloseX = document.getElementById('modal-close-x');
+    const btnModalClose = document.getElementById('btn-modal-close');
+    const btnConfirm = document.getElementById('btn-confirm');
+    const rsvpMessage = document.getElementById('rsvp-message');
+
+    // Thiết lập Canvas Confetti
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animationId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Tạo hiệu ứng pháo giấy màu cam, vàng, trắng
+    function launchConfetti(count = 75) {
+      const colors = ['#f97316', '#fb923c', '#fdba74', '#facc15', '#fef08a', '#ffffff', '#ea580c'];
+      const originX = window.innerWidth / 2;
+      const originY = window.innerHeight / 2 - 20;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.random() * Math.PI * 2);
+        const velocity = 4 + Math.random() * 8;
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * velocity,
+          vy: Math.sin(angle) * velocity - (2 + Math.random() * 4),
+          size: 5 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 10,
+          opacity: 1,
+          shape: Math.random() > 0.4 ? 'rect' : 'circle'
+        });
+      }
+
+      if (!animationId) {
+        updateConfetti();
+      }
+    }
+
+    function updateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      particles.forEach((p) => {
+        p.vy += 0.16; // trọng lực nhẹ
+        p.vx *= 0.985; // lực cản gió
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.rotationSpeed;
+        p.opacity -= 0.008;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'rect') {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      particles = particles.filter((p) => p.opacity > 0 && p.y < canvas.height + 20);
+
+      if (particles.length > 0) {
+        animationId = requestAnimationFrame(updateConfetti);
+      } else {
+        animationId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // Mở phong bì
+    function openEnvelope() {
+      if (envelope.classList.contains('open')) return;
+      envelope.classList.add('open');
+      hintText.style.opacity = '0';
+      hintText.classList.remove('hint-pulse');
+      // Hiện thanh nút điều khiển phía dưới sau khi thiệp trượt lên
+      setTimeout(() => {
+        actionBar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+      }, 450);
+      // Bắn pháo giấy khi lá thư bắt đầu trượt ra
+      setTimeout(() => launchConfetti(85), 320);
+    }
+
+    // Đóng phong bì
+    function closeEnvelope(e) {
+      if (e) e.stopPropagation();
+      envelope.classList.remove('open');
+      actionBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+      setTimeout(() => {
+        hintText.style.opacity = '1';
+        hintText.classList.add('hint-pulse');
+      }, 450);
+    }
+
+    envelope.addEventListener('click', openEnvelope);
+    envelope.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    btnClose.addEventListener('click', closeEnvelope);
+
+    // Nạp ảnh từ máy để xem thử ngay trên khung Preview
+    imageUpload.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const result = event.target.result;
+        cardImage.src = result;
+        lightboxImage.src = result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Lightbox xem ảnh toàn màn hình
+    function openLightbox(e) {
+      if (!envelope.classList.contains('open')) return;
+      if (e) e.stopPropagation();
+      lightboxOverlay.classList.remove('hidden');
+      lightboxOverlay.classList.add('flex');
+    }
+
+    function closeLightbox() {
+      lightboxOverlay.classList.add('hidden');
+      lightboxOverlay.classList.remove('flex');
+    }
+
+    letter.addEventListener('click', openLightbox);
+    btnZoom.addEventListener('click', openLightbox);
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightboxOverlay.addEventListener('click', (e) => {
+      if (e.target === lightboxOverlay) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        closeModal();
+      }
+    });
+
+    // Điều khiển Popup / Modal
+    function openModal(e) {
+      if (e) e.stopPropagation();
+      modalOverlay.classList.remove('hidden');
+      modalOverlay.classList.add('flex');
+      requestAnimationFrame(() => {
+        modalCard.classList.remove('scale-95', 'opacity-0');
+        modalCard.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeModal() {
+      modalCard.classList.remove('scale-100', 'opacity-100');
+      modalCard.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modalOverlay.classList.add('hidden');
+        modalOverlay.classList.remove('flex');
+      }, 200);
+    }
+
+    btnDetails.addEventListener('click', openModal);
+    modalCloseX.addEventListener('click', closeModal);
+    btnModalClose.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    // Nút xác nhận tham gia
+    btnConfirm.addEventListener('click', () => {
+      rsvpMessage.classList.remove('hidden');
+      btnConfirm.textContent = 'Đã xác nhận ✓';
+      btnConfirm.classList.remove('from-orange-500', 'to-amber-500', 'hover:from-orange-600', 'hover:to-amber-600');
+      btnConfirm.classList.add('from-emerald-500', 'to-teal-500', 'cursor-default');
+      launchConfetti(55);
+    });
+  </script>
+</body>
+</html>
